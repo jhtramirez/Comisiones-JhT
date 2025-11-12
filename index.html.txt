@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Interactiva de Comisiones</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* Paleta de colores basada en el logo: Morado y Dorado */
+        :root {
+            --color-primary-purple: #583377;
+            --color-secondary-gold: #D4AF37;
+            --color-light-gold: #FFD700;
+            --color-dark-purple: #3C2250;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-dark-purple);
+        }
+
+        /* Animación de giro para la moneda (Spin) */
+        @keyframes spin {
+            0% { transform: scale(1) rotateY(0deg); }
+            50% { transform: scale(1.1) rotateY(180deg); }
+            100% { transform: scale(1) rotateY(360deg); }
+        }
+
+        /* Estilo base para la moneda */
+        #coinVisual {
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55); /* Bounce effect for size change */
+            animation: spin 3s infinite linear;
+            box-shadow: 0 0 15px var(--color-light-gold), 0 0 30px rgba(212, 175, 55, 0.6);
+        }
+
+        /* Clase de animación de rebote y pulso para resultados altos */
+        .animate-pulse-gold {
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 10px var(--color-light-gold), 0 0 20px rgba(212, 175, 55, 0.8); }
+            50% { box-shadow: 0 0 5px var(--color-light-gold), 0 0 35px var(--color-secondary-gold); }
+        }
+
+        /* Estilo para simular el degradado de una moneda */
+        .gold-coin {
+            background: radial-gradient(circle at 50% 50%, var(--color-light-gold) 0%, var(--color-secondary-gold) 60%, var(--color-light-gold) 100%);
+            border: 4px solid var(--color-secondary-gold);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Contenedor Principal -->
+    <div class="w-full max-w-4xl bg-white bg-opacity-10 backdrop-blur-sm p-6 sm:p-10 rounded-xl shadow-2xl text-white">
+
+        <!-- Header y Logo -->
+        <header class="text-center mb-8">
+            
+            <!-- Logo de Accounting Advice -->
+            <div class="mb-4">
+                <img src="logo sin fondojht.png-33af7d7f-657e-4d16-8ac7-d0e3cb8d2a19" alt="Logo Accounting Advice"
+                     class="mx-auto h-24 w-auto drop-shadow-lg"
+                     onerror="this.onerror=null; this.src='https://placehold.co/100x100/3C2250/D4AF37?text=LOGO';"
+                >
+            </div>
+            
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-white mb-2 tracking-wide">
+                <span class="text-yellow-400">$</span> RANGOS DE COMISIÓN
+            </h1>
+            <p class="text-lg text-gray-300">¡Descubre tu potencial de ganancia!</p>
+        </header>
+
+        <!-- Calculadora de Entrada -->
+        <div class="flex flex-col sm:flex-row gap-4 mb-10 items-center justify-center">
+            <input type="number" id="saleValue" placeholder="Valor de Venta (USD)"
+                   class="w-full sm:w-80 p-3 rounded-lg text-lg text-gray-800 bg-white shadow-lg focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+                   min="1" value="100">
+            <button onclick="calculateAndAnimate()"
+                    class="w-full sm:w-auto px-8 py-3 bg-yellow-400 hover:bg-yellow-300 text-gray-900 font-bold rounded-lg shadow-xl transform transition duration-300 hover:scale-[1.02] active:scale-[0.98]">
+                CALCULAR RECOMPENSA
+            </button>
+        </div>
+
+        <!-- Área de Resultados y Visualización Animada -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center justify-center">
+
+            <!-- 1. Indicadores de Resultado -->
+            <div id="resultsDisplay" class="lg:col-span-2 space-y-4">
+                <div class="p-4 bg-white bg-opacity-20 rounded-xl">
+                    <p class="text-sm font-semibold text-gray-300">Tasa de Comisión Actual</p>
+                    <p id="rateOutput" class="text-3xl font-bold text-yellow-400 transition duration-300">
+                        --
+                    </p>
+                </div>
+
+                <div class="p-4 bg-white bg-opacity-20 rounded-xl">
+                    <p class="text-sm font-semibold text-gray-300">Comisión Estimada (USD)</p>
+                    <p id="commissionOutput" class="text-3xl font-bold text-yellow-400 transition duration-300">
+                        $0.00
+                    </p>
+                </div>
+
+                <div class="p-4 bg-white bg-opacity-20 rounded-xl">
+                    <p class="text-sm font-semibold text-gray-300">Próximo Nivel (Meta)</p>
+                    <p id="nextTierOutput" class="text-xl font-semibold text-gray-200 transition duration-300">
+                        Ingresa una venta para ver tu meta...
+                    </p>
+                </div>
+            </div>
+
+            <!-- 2. Visualizador Interactivo (Moneda de Recompensa) -->
+            <div class="lg:col-span-1 flex justify-center items-center">
+                <div id="coinVisual" class="gold-coin rounded-full flex items-center justify-center font-black text-gray-900 shadow-2xl transition duration-500"
+                     style="width: 120px; height: 120px; font-size: 24px;">
+                    %
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        const rateOutput = document.getElementById('rateOutput');
+        const commissionOutput = document.getElementById('commissionOutput');
+        const nextTierOutput = document.getElementById('nextTierOutput');
+        const coinVisual = document.getElementById('coinVisual');
+        const saleValueInput = document.getElementById('saleValue');
+
+        // Definición de los rangos de comisión
+        const commissionTiers = [
+            { max: 149.99, rate: 0.10, label: '10%' },
+            { max: 249.99, rate: 0.12, label: '12%' },
+            { max: 349.99, rate: 0.14, label: '14%' },
+            { max: 449.99, rate: 0.16, label: '16%' },
+            { max: 499.99, rate: 0.18, label: '18%' },
+            { max: Infinity, rate: 0.20, label: '20%' }
+        ];
+
+        function getTierInfo(value) {
+            if (value < 1) {
+                return { rate: 0.00, label: '0%', nextGoal: 1, nextRate: '10%', sizeFactor: 0.8 };
+            }
+
+            let previousMax = 0;
+            for (let i = 0; i < commissionTiers.length; i++) {
+                const tier = commissionTiers[i];
+                if (value <= tier.max) {
+                    const nextTier = commissionTiers[i + 1];
+                    return {
+                        rate: tier.rate,
+                        label: tier.label,
+                        // El próximo objetivo es el mínimo del siguiente rango (el máximo del anterior + 0.01)
+                        nextGoal: nextTier ? (tier.max + 0.01).toFixed(2) : null,
+                        nextRate: nextTier ? nextTier.label : 'Máx.',
+                        // Factor de crecimiento de la moneda (ej: 0.8 para el 10%, 1.5 para el 20%)
+                        sizeFactor: 0.8 + (i * 0.15)
+                    };
+                }
+                previousMax = tier.max;
+            }
+            // Si supera los 500
+            return {
+                rate: 0.20,
+                label: '20%',
+                nextGoal: null,
+                nextRate: 'Máx.',
+                sizeFactor: 1.6
+            };
+        }
+
+        function calculateAndAnimate() {
+            const value = parseFloat(saleValueInput.value);
+
+            if (isNaN(value) || value < 0.01) {
+                rateOutput.textContent = '--';
+                commissionOutput.textContent = '$0.00';
+                nextTierOutput.textContent = 'Ingresa un valor de venta válido (min. $1.00)';
+                coinVisual.style.width = '120px';
+                coinVisual.style.height = '120px';
+                coinVisual.classList.remove('animate-pulse-gold');
+                return;
+            }
+
+            const info = getTierInfo(value);
+            const commissionEarned = value * info.rate;
+
+            // 1. Actualizar Resultados
+            rateOutput.textContent = info.label;
+            commissionOutput.textContent = `$${commissionEarned.toFixed(2)}`;
+
+            if (info.nextGoal) {
+                nextTierOutput.innerHTML = `Venta de <span class="text-yellow-400 font-bold">$${info.nextGoal}</span> para alcanzar el <span class="text-yellow-400 font-bold">${info.nextRate}</span>`;
+            } else {
+                nextTierOutput.textContent = '¡Felicidades! Estás en el nivel máximo (20%).';
+            }
+
+            // 2. Animación y Estilo de la Moneda
+            const size = 120 * info.sizeFactor; // Ajustar el tamaño base
+            
+            // Aplicar el nuevo tamaño y forzar un reflow para que la animación se vea
+            coinVisual.style.width = `${size}px`;
+            coinVisual.style.height = `${size}px`;
+            coinVisual.textContent = info.label; // Muestra la tasa dentro de la moneda
+
+            // Aplicar pulso dorado solo en el tier más alto (20%)
+            if (info.rate === 0.20) {
+                coinVisual.classList.add('animate-pulse-gold');
+            } else {
+                coinVisual.classList.remove('animate-pulse-gold');
+            }
+        }
+
+        // Ejecutar al cargar la página con el valor inicial
+        document.addEventListener('DOMContentLoaded', () => {
+             // Inicia la animación y el cálculo con el valor por defecto
+            calculateAndAnimate();
+
+            // Permite calcular también al presionar Enter en el input
+            saleValueInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    calculateAndAnimate();
+                }
+            });
+        });
+
+    </script>
+</body>
+</html>
